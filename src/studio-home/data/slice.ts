@@ -77,7 +77,32 @@ const slice = createSlice({
       state.savingStatuses = { ...state.savingStatuses, ...payload };
     },
     fetchStudioHomeDataSuccess: (state, { payload }) => {
-      Object.assign(state.studioHomeData, payload);
+      // Home v1 often returns courses: [] when pagination/optimization is enabled.
+      // Preserve the currently displayed course list until the v2 courses fetch lands.
+      const {
+        courses,
+        archivedCourses,
+        inProcessCourseActions,
+        numPages,
+        coursesCount,
+        ...homeMeta
+      } = payload || {};
+      Object.assign(state.studioHomeData, homeMeta);
+      if (Array.isArray(courses) && courses.length > 0) {
+        state.studioHomeData.courses = courses;
+      }
+      if (Array.isArray(archivedCourses) && archivedCourses.length > 0) {
+        state.studioHomeData.archivedCourses = archivedCourses;
+      }
+      if (inProcessCourseActions !== undefined) {
+        state.studioHomeData.inProcessCourseActions = inProcessCourseActions;
+      }
+      if (numPages !== undefined && numPages !== null) {
+        state.studioHomeData.numPages = numPages;
+      }
+      if (coursesCount !== undefined && coursesCount !== null) {
+        state.studioHomeData.coursesCount = coursesCount;
+      }
     },
     fetchCourseDataSuccess: (state, { payload }) => {
       const { courses, archivedCourses, inProcessCourseActions } = payload;

@@ -108,34 +108,71 @@ export function createNewCourseXBlock(body, callback, blockId, sendMessageToIfra
     }
 
     try {
-      await createCourseXblock(body).then(async (result) => {
-        if (result) {
-          const formattedResult = camelCaseObject(result);
-          if (body.category === 'vertical') {
-            const courseSectionVerticalData = await getVerticalData(formattedResult.locator);
-            dispatch(fetchCourseSectionVerticalDataSuccess(courseSectionVerticalData));
-          }
-          if (body.stagedContent) {
-            localStorage.setItem('staticFileNotices', JSON.stringify(formattedResult.staticFileNotices));
-            dispatch(fetchStaticFileNoticesSuccess(formattedResult.staticFileNotices));
+      const result = await createCourseXblock(body);
+      if (!result) {
+        closeToastOutsideReact();
+        return;
+      }
 
-            if (body.parentLocator.includes('vertical')) {
-              localStorage.removeItem('staticFileNotices');
-            }
+      const formattedResult = camelCaseObject(result);
+
+      // Best-effort refresh after Studio create — do not block navigate/callback.
+      try {
+        if (body.category === 'vertical') {
+          const courseSectionVerticalData = await getVerticalData(formattedResult.locator);
+          dispatch(fetchCourseSectionVerticalDataSuccess(courseSectionVerticalData));
+          dispatch(updateModel({
+            modelType: 'sequences',
+            model: courseSectionVerticalData.sequence || [],
+          }));
+          dispatch(updateModels({
+            modelType: 'units',
+            models: courseSectionVerticalData.units || [],
+          }));
+        }
+        if (body.stagedContent) {
+          localStorage.setItem('staticFileNotices', JSON.stringify(formattedResult.staticFileNotices));
+          dispatch(fetchStaticFileNoticesSuccess(formattedResult.staticFileNotices));
+
+          if (body.parentLocator.includes('vertical')) {
+            localStorage.removeItem('staticFileNotices');
           }
+        }
+        // Creating a new vertical from sequence nav does not pass blockId; skip children refresh.
+        if (blockId) {
           const courseVerticalChildrenData = await getCourseContainerChildren(blockId);
           dispatch(updateCourseVerticalChildren(courseVerticalChildrenData));
-          closeToastOutsideReact();
-          if (callback) {
-            callback(result);
-          } else {
-            sendMessageToIframe(messageTypes.addXBlock, { data: result });
-          }
-          const currentBlockId = body.category === 'vertical' ? formattedResult.locator : blockId;
+        }
+      } catch (refreshError) {
+        // eslint-disable-next-line no-console
+        console.error('Post-create refresh failed:', refreshError);
+      }
+
+      closeToastOutsideReact();
+      if (callback) {
+        callback(formattedResult);
+      } else if (sendMessageToIframe) {
+        sendMessageToIframe(messageTypes.addXBlock, { data: result });
+      }
+
+      try {
+        const currentBlockId = body.category === 'vertical' ? formattedResult.locator : blockId;
+        if (currentBlockId) {
           const courseSectionVerticalData = await getVerticalData(currentBlockId);
           dispatch(fetchCourseSectionVerticalDataSuccess(courseSectionVerticalData));
+          dispatch(updateModel({
+            modelType: 'sequences',
+            model: courseSectionVerticalData.sequence || [],
+          }));
+          dispatch(updateModels({
+            modelType: 'units',
+            models: courseSectionVerticalData.units || [],
+          }));
         }
-      });
+      } catch (refreshError) {
+        // eslint-disable-next-line no-console
+        console.error('Post-create vertical refresh failed:', refreshError);
+      }
     } catch (error) {
       closeToastOutsideReact();
       handleResponseErrors(error, dispatch, updateSavingStatus);

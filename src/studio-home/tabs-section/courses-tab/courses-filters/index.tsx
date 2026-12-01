@@ -88,7 +88,8 @@ const CoursesFilters = ({
       ...customParams
     } = filterParamsFormat;
     dispatch(updateStudioHomeCoursesCustomParams(filterParamsFormat));
-    dispatch(fetchStudioHomeData(locationValue, false, { page: 1, ...customParams }, true));
+    // Keep existing home metadata; only refetch the paginated course list.
+    dispatch(fetchStudioHomeData(locationValue, true, { page: 1, ...customParams }, true));
   };
 
   const handleSearchCourses = (searchValueDebounced: string) => {
@@ -109,7 +110,7 @@ const CoursesFilters = ({
         ...filterParams,
       }));
 
-      dispatch(fetchStudioHomeData(locationValue, false, { page: 1, ...filterParams }, true));
+      dispatch(fetchStudioHomeData(locationValue, true, { page: 1, ...filterParams }, true));
     }
 
     setInputSearchValue(searchValueDebounced);

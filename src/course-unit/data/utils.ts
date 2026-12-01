@@ -7,14 +7,15 @@ import { PUBLISH_TYPES } from '../constants';
 
 export function normalizeCourseSectionVerticalData(metadata) {
   const data = camelCaseObject(metadata);
+  const children = data.xblockInfo?.ancestorInfo?.ancestors?.[0]?.childInfo?.children ?? [];
   return {
     ...data,
     sequence: {
       id: data.subsectionLocation,
-      title: data.xblock.displayName,
-      unitIds: data.xblockInfo.ancestorInfo?.ancestors[0].childInfo.children.map((item) => item.id),
+      title: data.xblock?.displayName ?? '',
+      unitIds: children.map((item) => item.id),
     },
-    units: data.xblockInfo.ancestorInfo?.ancestors[0].childInfo.children.map((unit) => ({
+    units: children.map((unit) => ({
       id: unit.id,
       sequenceId: data.subsectionLocation,
       bookmarked: unit.bookmarked,

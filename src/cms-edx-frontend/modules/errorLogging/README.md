@@ -20,7 +20,26 @@ Dev server proxies `/otel` → the collector and injects auth headers from `OTEL
 OpenTelemetry packages are pinned to a peer-compatible set (`api@1.9.1` + sdk/exporters `@0.203.0` / `@2.0.1`) so Tutor’s
 `npm clean-install` succeeds without `--legacy-peer-deps` (Docker only copies `package.json` + `package-lock.json`, not `.npmrc`).
 
-## Production (EC2 / nginx)
+## Production proxy (required)
+
+Without a same-origin `/otel` reverse proxy, browser `POST /otel/v1/logs` and `/otel/v1/traces`
+hit the SPA static server and return **405** / **404**.
+
+### Tutor (Caddy)
+
+`myplugin` patches `mfe-caddyfile` when these Tutor config keys are set (defaults in plugin):
+
+```bash
+tutor config save --set SIGNOZ_OTLP_HTTP_ENDPOINT=https://otel.compugrade.com
+# optional, if the collector requires auth:
+tutor config save --set SIGNOZ_OTLP_HTTP_AUTHORIZATION="Bearer <TOKEN>"
+tutor local restart mfe   # or: tutor local launch
+```
+
+Local Tutor webpack: patch `mfe-webpack-dev-config` re-adds the `/otel` proxy after Tutor’s
+webpack-merge would otherwise wipe it.
+
+### EC2 / nginx
 
 Place **above** the SPA catch-all (example):
 

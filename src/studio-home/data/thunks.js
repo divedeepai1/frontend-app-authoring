@@ -26,9 +26,10 @@ function fetchStudioHomeData(
   shouldFetchCourses = true,
 ) {
   return async (dispatch) => {
-    dispatch(updateLoadingStatuses({ studioHomeLoadingStatus: RequestStatus.IN_PROGRESS }));
-
+    // Only mark home loading when we actually re-fetch home metadata.
+    // Pagination/filter reloads must not flip studioHomeLoadingStatus or wipe courses.
     if (!hasHomeData) {
+      dispatch(updateLoadingStatuses({ studioHomeLoadingStatus: RequestStatus.IN_PROGRESS }));
       try {
         const studioHomeData = await getStudioHomeData();
         dispatch(fetchStudioHomeDataSuccess(studioHomeData));

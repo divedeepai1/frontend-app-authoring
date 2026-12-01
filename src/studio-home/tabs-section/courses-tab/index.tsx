@@ -190,7 +190,8 @@ export const CoursesList: React.FC<Props> = ({
   const inSelectMode = handleSelect !== undefined;
 
   const handlePageSelected = (page) => {
-    dispatch(fetchStudioHomeData(locationValue, false, { ...studioHomeCoursesParams, page }));
+    // hasHomeData=true avoids re-fetching /home (which returns courses:[]) and wiping the list.
+    dispatch(fetchStudioHomeData(locationValue, true, { ...studioHomeCoursesParams, page }));
     dispatch(updateStudioHomeCoursesCustomParams({
       ...studioHomeCoursesParams,
       currentPage: page,
@@ -200,7 +201,7 @@ export const CoursesList: React.FC<Props> = ({
 
   const handleCleanFilters = () => {
     dispatch(resetStudioHomeCoursesCustomParams());
-    dispatch(fetchStudioHomeData(locationValue, false, { page: 1, order: 'display_name' }));
+    dispatch(fetchStudioHomeData(locationValue, true, { page: 1, order: 'display_name' }));
   };
 
   if (isLoading && !isFiltered) {
@@ -236,7 +237,11 @@ export const CoursesList: React.FC<Props> = ({
               })}
             </p>
           </div>
-          {inSelectMode ?
+          {isLoading && isFiltered ? (
+            <Row className="m-0 mt-4 justify-content-center">
+              <LoadingSpinner />
+            </Row>
+          ) : inSelectMode ?
             (
               <Form.RadioSet
                 name="select-courses"

@@ -55,8 +55,8 @@ export function initInstrumentation() {
       resource,
       processors: [
         new ContextAttributesProcessor(),
-        // sdk-logs v3+ takes { exporter }, not a positional exporter arg
-        new BatchLogRecordProcessor({ exporter: logExporter }),
+        // sdk-logs 0.203.x: positional exporter (object form is sdk-logs v3+)
+        new BatchLogRecordProcessor(logExporter),
       ],
     })
     logs.setGlobalLoggerProvider(loggerProvider)

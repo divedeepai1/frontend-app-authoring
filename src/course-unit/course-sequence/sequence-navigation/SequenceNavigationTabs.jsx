@@ -6,6 +6,11 @@ import { Plus as PlusIcon, ContentPasteGo as ContentPasteGoIcon } from '@openedx
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { createRubric } from '@src/compugrade/api';
+import {
+  buildNewUnitDisplayName,
+  extractParts,
+} from '@src/compugrade/titleUtils';
 import { changeEditTitleFormOpen, updateQueryPendingStatus } from '../../data/slice';
 import { getCourseUnitData, getSequenceId } from '../../data/selectors';
 import messages from '../messages';
@@ -34,12 +39,34 @@ const SequenceNavigationTabs = ({
   ] = useIndexOfLastVisibleChild();
   const shouldDisplayDropdown = indexOfLastVisibleChild === -1;
 
+  const getNextUnitDisplayName = () => {
+    const { numberPart } = extractParts(courseUnit?.displayName || '');
+    const sectionIndex = numberPart?.split('.')[0] || '1';
+    const nextUnitIndex = (unitIds?.length || 0) + 1;
+    return buildNewUnitDisplayName(`${sectionIndex}.${nextUnitIndex}`);
+  };
+
   const handleAddNewSequenceUnit = () => {
     dispatch(updateQueryPendingStatus(true));
     handleCreateNewCourseXBlock(
-      { parentLocator: sequenceId, category: 'vertical', displayName: 'Unit' },
-      ({ courseKey, locator }) => {
-        navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
+      {
+        parentLocator: sequenceId,
+        category: 'vertical',
+        displayName: getNextUnitDisplayName(),
+      },
+      async ({ courseKey, locator }) => {
+        try {
+          await createRubric({
+            locator,
+            courseId,
+            subsectionId: sequenceId,
+          });
+        } catch (error) {
+          // Keep Studio create successful even if Compugrade sync fails.
+          // eslint-disable-next-line no-console
+          console.error('Error creating Compugrade rubric:', error);
+        }
+        navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`);
         dispatch(changeEditTitleFormOpen(true));
       },
     );
@@ -48,7 +75,7 @@ const SequenceNavigationTabs = ({
   const handlePasteNewSequenceUnit = () => {
     dispatch(updateQueryPendingStatus(true));
     handleCreateNewCourseXBlock({ parentLocator: sequenceId, stagedContent: 'clipboard' }, ({ courseKey, locator }) => {
-      navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
+      navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`);
       dispatch(changeEditTitleFormOpen(true));
     }, unitId);
   };

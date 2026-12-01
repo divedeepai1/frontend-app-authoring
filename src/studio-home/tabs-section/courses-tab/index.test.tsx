@@ -69,7 +69,7 @@ describe('<CoursesTab />', () => {
     expect(coursesFilterSearchInput).toBeInTheDocument();
   });
 
-  it('should render loading spinner when isLoading is true and isFiltered is false', () => {
+  it('should render loading spinner when isLoading is true and isFiltered is true', () => {
     const customStoreData = {
       loadingStatuses: {
         ...initialState.studioHome.loadingStatuses,
@@ -78,8 +78,9 @@ describe('<CoursesTab />', () => {
       studioHomeCoursesRequestParams: { currentPage: 1, isFiltered: true },
     };
     renderComponent({}, customStoreData);
-    const loadingSpinner = screen.getByRole('status');
-    expect(loadingSpinner).toBeInTheDocument();
+    // Filter bar + course list both show a spinner while paginated fetch is in progress.
+    const loadingSpinners = screen.getAllByRole('status');
+    expect(loadingSpinners.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should render an error message when something went wrong', () => {
