@@ -7,6 +7,7 @@ import { fetchCsrfToken } from "../../cms-csrftoken";
 import { getConfig } from "@edx/frontend-platform";
 import { useEffect, useState, useRef } from "react";
 import { Send, ArrowLeft, Edit as EditIcon, X as CloseIcon, Check as CheckIcon } from "lucide-react";
+import { formatInstantLocalDateTime, parseInstantGmt, toGmtIso } from "../utils/dates";
 
 const Chat = () => {
   const navigate = useNavigate();
@@ -73,9 +74,11 @@ const Chat = () => {
 
       const result = await response.json();
       // Sort messages by timestamp in ascending order (oldest first)
-      const sortedMessages = (result?.messages || []).sort((a, b) => 
-        new Date(a.timestamp) - new Date(b.timestamp)
-      );
+      const sortedMessages = (result?.messages || []).sort((a, b) => {
+        const aTime = parseInstantGmt(a.timestamp)?.getTime() ?? 0;
+        const bTime = parseInstantGmt(b.timestamp)?.getTime() ?? 0;
+        return aTime - bTime;
+      });
       setMessages(sortedMessages);
     } catch (error) {
       console.error("Error fetching chat history:", error.message);
@@ -95,7 +98,7 @@ const Chat = () => {
       id: `temp-${Date.now()}`,
       sender: { email: currentUserEmail },
       text: message.trim(),
-      timestamp: new Date().toISOString(),
+      timestamp: toGmtIso(),
       edited: false,
       __optimistic: true,
     };
@@ -323,7 +326,7 @@ const Chat = () => {
                                     <div className="d-flex align-items-center justify-content-between">
                                       {msg.timestamp && (
                                         <p className={`mb-0 text-muted small`} style={{ fontSize: "0.75rem", opacity: 0.7 }}>
-                                          {new Date(msg.timestamp).toLocaleString()} {msg.edited ? '(edited)' : ''}
+                                          {formatInstantLocalDateTime(msg.timestamp, '')} {msg.edited ? '(edited)' : ''}
                                         </p>
                                       )}
                                       {isSent && (

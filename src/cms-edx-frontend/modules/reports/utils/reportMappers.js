@@ -1,3 +1,4 @@
+import { calendarDaysOverdue } from "../../../utils/dates"
 import { formatDurationMinutes, formatReportDate } from "./formatDisplay"
 import {
   formatContentTypeLabel,
@@ -156,14 +157,19 @@ export function normalizeOverdueLessonsReport(payload) {
   const body = unwrapPayload(payload)
   const rows = asArray(body.rows || body.overdue || body.results || body.overdue_lessons || body.data)
 
-  return rows.map((row, index) => ({
-    id: String(row.id ?? `${row.user_id || "s"}-${row.rubric_id || "l"}-${index}`),
-    studentId: String(row.user_id ?? row.student_id ?? ""),
-    studentName: resolveStudentName(row),
-    lessonName: row.lesson_name || row.rubric_title || row.title || row.name || "Lesson",
-    type: formatContentTypeLabel(row),
-    isAssessmentStyle: usesAssessmentStyle(row),
-    dueDate: formatReportDate(row.due_date ?? row.due_at, { includeTime: false }),
-    daysOverdue: row.days_overdue ?? row.overdue_days ?? row.days ?? "—",
-  }))
+  return rows.map((row, index) => {
+    const dueRaw = row.due_date ?? row.due_at
+    // Day counts must use viewer calendar days (not server ms/864e5).
+    const overdue = calendarDaysOverdue(dueRaw)
+    return {
+      id: String(row.id ?? `${row.user_id || "s"}-${row.rubric_id || "l"}-${index}`),
+      studentId: String(row.user_id ?? row.student_id ?? ""),
+      studentName: resolveStudentName(row),
+      lessonName: row.lesson_name || row.rubric_title || row.title || row.name || "Lesson",
+      type: formatContentTypeLabel(row),
+      isAssessmentStyle: usesAssessmentStyle(row),
+      dueDate: formatReportDate(dueRaw, { includeTime: false }),
+      daysOverdue: overdue == null ? (row.days_overdue ?? row.overdue_days ?? row.days ?? "—") : overdue,
+    }
+  })
 }

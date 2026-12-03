@@ -1,6 +1,7 @@
 import { getConfig } from "@edx/frontend-platform"
 import { fetchCsrfToken } from "../../../../cms-csrftoken"
 import { base_url } from "../../../../compugrade-constants"
+import { formatCivilDateLocal, formatDisplayDate } from "../../../utils/dates"
 
 export async function fetchCourseIntegration(courseKey) {
   const token = await fetchCsrfToken()
@@ -50,14 +51,9 @@ export function mapProgressToLessons(result) {
             targetProgress: rubric.progress,
             lastAttempt: "--",
             grade: rubric.score > 0 ? `${rubric.score}%` : "--",
+            // due_date is a civil calendar date — show local calendar day (no UTC parse shift).
             dueDate: rubric.due_date
-              ? new Date(rubric.due_date).toLocaleString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
+              ? (formatCivilDateLocal(rubric.due_date, "") || formatDisplayDate(rubric.due_date, ""))
               : "",
             letterGrade: rubric.score >= 50 ? "Pass" : "--",
             subrubrics: rubric.subrubrics || [],
