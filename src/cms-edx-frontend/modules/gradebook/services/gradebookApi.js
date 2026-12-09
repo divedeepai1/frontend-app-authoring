@@ -1,11 +1,85 @@
 import { getConfig } from "@edx/frontend-platform"
+import { getAuthenticatedUser } from "@edx/frontend-platform/auth"
 import { base_url } from "../../../../compugrade-constants"
+import { parseEdxUserInfoCookie } from "../../../layout/parseEdxUserInfoCookie"
 import * as classroomApi from "../../manage-classes/services/classroomApi"
 import { fetchCourseIntegration } from "../../manage-course/services/curriculumApi"
 import {
   formatContentTypeLabel,
   usesAssessmentStyle,
 } from "../../common/contentType"
+
+function readSessionValue(key) {
+  try {
+    return sessionStorage.getItem(key) || ""
+  } catch {
+    return ""
+  }
+}
+
+/**
+ * Optional Who Changed It fields for override_gradebook / class export.
+ * Prefer email, then display name / username. No Authorization header.
+ */
+export function resolveTeacherChangedByFields({
+  changedBy,
+  changedByUserId,
+} = {}) {
+  let changedByValue = changedBy != null ? String(changedBy).trim() : ""
+  let userIdValue = changedByUserId
+
+  let authUser = null
+  try {
+    authUser = getAuthenticatedUser?.() || null
+  } catch {
+    authUser = null
+  }
+
+  const cookieUser = parseEdxUserInfoCookie()
+
+  if (userIdValue == null || userIdValue === "") {
+    const candidates = [
+      authUser?.userId,
+      cookieUser?.user_id,
+      cookieUser?.id,
+      readSessionValue("user_id"),
+    ]
+    for (const candidate of candidates) {
+      if (candidate == null || candidate === "") continue
+      const parsed = Number(candidate)
+      if (Number.isFinite(parsed)) {
+        userIdValue = parsed
+        break
+      }
+    }
+  }
+
+  if (!changedByValue) {
+    changedByValue = String(
+      authUser?.email ||
+        cookieUser?.email ||
+        readSessionValue("email") ||
+        authUser?.name ||
+        cookieUser?.name ||
+        cookieUser?.full_name ||
+        authUser?.username ||
+        cookieUser?.username ||
+        ""
+    ).trim()
+  }
+
+  const fields = {}
+  if (changedByValue) {
+    fields.changed_by = changedByValue
+  }
+  if (userIdValue != null && userIdValue !== "") {
+    const parsed = Number(userIdValue)
+    if (Number.isFinite(parsed)) {
+      fields.changed_by_user_id = parsed
+    }
+  }
+  return fields
+}
 
 const toCellMap = (grades) => {
   if (!grades) return {}
@@ -185,7 +259,15 @@ export async function postExportGradebookCsv({ courseId, students, rubrics }) {
   return response
 }
 
-export async function postOverrideGradebook({ courseId, rubricId, userId, overrideScore, reason }) {
+export async function postOverrideGradebook({
+  courseId,
+  rubricId,
+  userId,
+  overrideScore,
+  reason,
+  changedBy,
+  changedByUserId,
+}) {
   const response = await fetch(`${base_url}/api/grading/override_gradebook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -195,6 +277,7 @@ export async function postOverrideGradebook({ courseId, rubricId, userId, overri
       user_id: userId,
       override_score: overrideScore,
       reason,
+      ...resolveTeacherChangedByFields({ changedBy, changedByUserId }),
     }),
   })
   if (!response.ok) {

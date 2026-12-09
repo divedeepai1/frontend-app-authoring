@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Edit, Eye, Trash2 } from "lucide-react"
+import { Archive, ArchiveRestore, Download, Edit, Eye, Trash2 } from "lucide-react"
 import { isClassArchived } from "../utils/classStatus"
 
 export default function ClassRowActions({
@@ -8,6 +8,8 @@ export default function ClassRowActions({
   onArchive,
   onUnarchive,
   onDelete,
+  onExport,
+  exportPending = false,
 }) {
   const archived = isClassArchived(classroom)
 
@@ -33,6 +35,18 @@ export default function ClassRowActions({
           >
             <Edit size={20} strokeWidth={1.5} />
           </button>
+          {typeof onExport === "function" ? (
+            <button
+              type="button"
+              className="tp-icon-btn"
+              title="Export class data"
+              aria-label="Export class data"
+              disabled={exportPending}
+              onClick={() => onExport(classroom)}
+            >
+              <Download size={20} strokeWidth={1.5} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="tp-icon-btn"
@@ -63,6 +77,18 @@ export default function ClassRowActions({
           >
             <Eye size={20} strokeWidth={1.5} />
           </button>
+          {typeof onExport === "function" ? (
+            <button
+              type="button"
+              className="tp-icon-btn"
+              title="Export class data"
+              aria-label="Export class data"
+              disabled={exportPending}
+              onClick={() => onExport(classroom)}
+            >
+              <Download size={20} strokeWidth={1.5} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="tp-icon-btn"

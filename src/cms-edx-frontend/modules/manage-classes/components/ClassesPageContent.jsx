@@ -2,7 +2,10 @@ import { Plus } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import TpDeleteConfirmationModal from "../../../components/common/TpDeleteConfirmationModal"
+import { tpToast } from "../../../components/common/tpToast"
+import { useDistrictSchool } from "../../district-school/context/DistrictSchoolContext"
 import { useClassesList } from "../hooks/useClassesList"
+import { exportClassDataForClassroom } from "../services/exportClassDataApi"
 import {
   CLASS_STATUS_FILTERS,
   filterClassroomsByStatus,
@@ -10,7 +13,7 @@ import {
 import ClassStatusFilter from "./ClassStatusFilter"
 import ClassesTableSection from "./ClassesTableSection"
 
-const CONFIRM_NONE = { type: null, id: null, name: "" }
+const CONFIRM_NONE = { type: null, id: null, name: "", classroom: null }
 
 const EMPTY_MESSAGES = {
   [CLASS_STATUS_FILTERS.ALL]: "No classes found",
@@ -20,6 +23,7 @@ const EMPTY_MESSAGES = {
 
 export default function ClassesPageContent() {
   const navigate = useNavigate()
+  const { schoolName } = useDistrictSchool()
   const {
     classrooms,
     loading,
@@ -32,6 +36,7 @@ export default function ClassesPageContent() {
   const [statusFilter, setStatusFilter] = useState(CLASS_STATUS_FILTERS.ACTIVE)
   const [selectedClasses, setSelectedClasses] = useState([])
   const [confirmModal, setConfirmModal] = useState(CONFIRM_NONE)
+  const [exportingClassId, setExportingClassId] = useState(null)
 
   const filteredClassrooms = useMemo(
     () => filterClassroomsByStatus(classrooms, statusFilter),
@@ -84,6 +89,22 @@ export default function ClassesPageContent() {
     navigate("/manage-classes/1")
   }, [navigate])
 
+  const handleExportClassData = useCallback(
+    async (classroom) => {
+      if (!classroom?.id || exportingClassId != null) return
+      setExportingClassId(classroom.id)
+      try {
+        await exportClassDataForClassroom(classroom, { schoolName })
+        tpToast.success("Class data exported")
+      } catch (err) {
+        tpToast.error(err?.message || "Failed to export class data.")
+      } finally {
+        setExportingClassId(null)
+      }
+    },
+    [exportingClassId, schoolName]
+  )
+
   const handleConfirmAction = useCallback(async () => {
     const { type, id } = confirmModal
     if (!id) return
@@ -126,7 +147,7 @@ export default function ClassesPageContent() {
         return {
           title: "Delete class",
           message:
-            "Are you sure you want to delete this class? All associated students and data will be removed. This action cannot be undone.",
+            "Before you delete this class, you can download its data as an Excel file. Deleting removes all associated students and data and cannot be undone.",
           confirmLabel: "Delete",
           confirmButtonClassName: "tp-btn tp-btn-danger",
           iconColor: "#dc2626",
@@ -152,14 +173,16 @@ export default function ClassesPageContent() {
         onView={handleView}
         onEdit={handleEdit}
         onArchive={(cls) =>
-          setConfirmModal({ type: "archive", id: cls.id, name: cls.name || "" })
+          setConfirmModal({ type: "archive", id: cls.id, name: cls.name || "", classroom: cls })
         }
         onUnarchive={(cls) =>
-          setConfirmModal({ type: "unarchive", id: cls.id, name: cls.name || "" })
+          setConfirmModal({ type: "unarchive", id: cls.id, name: cls.name || "", classroom: cls })
         }
         onDelete={(cls) =>
-          setConfirmModal({ type: "delete", id: cls.id, name: cls.name || "" })
+          setConfirmModal({ type: "delete", id: cls.id, name: cls.name || "", classroom: cls })
         }
+        onExport={handleExportClassData}
+        exportingClassId={exportingClassId}
         headerAction={
           <button type="button" className="tp-btn tp-btn-primary tp-myclasses-add-btn" onClick={openCreateClass}>
             <Plus size={16} strokeWidth={2} aria-hidden />
@@ -180,6 +203,12 @@ export default function ClassesPageContent() {
         cancelLabel="Cancel"
         confirmButtonClassName={confirmCopy.confirmButtonClassName}
         iconColor={confirmCopy.iconColor}
+        secondaryLabel={confirmModal.type === "delete" ? "Download class data" : undefined}
+        onSecondary={
+          confirmModal.type === "delete" && confirmModal.classroom
+            ? () => handleExportClassData(confirmModal.classroom)
+            : undefined
+        }
       />
     </>
   )

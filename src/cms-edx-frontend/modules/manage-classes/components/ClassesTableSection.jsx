@@ -18,6 +18,8 @@ export default function ClassesTableSection({
   onArchive,
   onUnarchive,
   onDelete,
+  onExport,
+  exportingClassId = null,
   headerAction = null,
   filterBar = null,
   isLoading = false,
@@ -55,7 +57,7 @@ export default function ClassesTableSection({
             <col style={{ width: "6.5rem" }} />
             <col />
             <col style={{ width: "7.5rem" }} />
-            <col style={{ width: "10.5rem" }} />
+            <col style={{ width: "13.5rem" }} />
           </colgroup>
           <thead>
             <tr>
@@ -141,6 +143,8 @@ export default function ClassesTableSection({
                         onArchive={onArchive}
                         onUnarchive={onUnarchive}
                         onDelete={onDelete}
+                        onExport={onExport}
+                        exportPending={String(exportingClassId) === String(cls.id)}
                       />
                     </td>
                   </tr>
