@@ -1,6 +1,28 @@
 import { Archive, ArchiveRestore, Download, Edit, Eye, Trash2 } from "lucide-react"
 import { isClassArchived } from "../utils/classStatus"
 
+function ExportClassDataButton({ classroom, onExport, exportPending }) {
+  if (typeof onExport !== "function") return null
+
+  return (
+    <button
+      type="button"
+      className="tp-icon-btn"
+      title={exportPending ? "Exporting class data…" : "Export class data"}
+      aria-label={exportPending ? "Exporting class data" : "Export class data"}
+      aria-busy={exportPending || undefined}
+      disabled={exportPending}
+      onClick={() => onExport(classroom)}
+    >
+      {exportPending ? (
+        <span className="tp-icon-spinner" aria-hidden="true" />
+      ) : (
+        <Download size={20} strokeWidth={1.5} />
+      )}
+    </button>
+  )
+}
+
 export default function ClassRowActions({
   classroom,
   onView,
@@ -35,18 +57,11 @@ export default function ClassRowActions({
           >
             <Edit size={20} strokeWidth={1.5} />
           </button>
-          {typeof onExport === "function" ? (
-            <button
-              type="button"
-              className="tp-icon-btn"
-              title="Export class data"
-              aria-label="Export class data"
-              disabled={exportPending}
-              onClick={() => onExport(classroom)}
-            >
-              <Download size={20} strokeWidth={1.5} />
-            </button>
-          ) : null}
+          <ExportClassDataButton
+            classroom={classroom}
+            onExport={onExport}
+            exportPending={exportPending}
+          />
           <button
             type="button"
             className="tp-icon-btn"
@@ -77,18 +92,11 @@ export default function ClassRowActions({
           >
             <Eye size={20} strokeWidth={1.5} />
           </button>
-          {typeof onExport === "function" ? (
-            <button
-              type="button"
-              className="tp-icon-btn"
-              title="Export class data"
-              aria-label="Export class data"
-              disabled={exportPending}
-              onClick={() => onExport(classroom)}
-            >
-              <Download size={20} strokeWidth={1.5} />
-            </button>
-          ) : null}
+          <ExportClassDataButton
+            classroom={classroom}
+            onExport={onExport}
+            exportPending={exportPending}
+          />
           <button
             type="button"
             className="tp-icon-btn"

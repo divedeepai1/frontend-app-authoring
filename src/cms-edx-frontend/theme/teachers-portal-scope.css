@@ -1386,6 +1386,25 @@
   background: #f0f0f0;
 }
 
+.cms-tp-scope .tp-icon-btn:disabled {
+  cursor: wait;
+  opacity: 1;
+}
+
+.cms-tp-scope .tp-icon-btn:disabled:hover {
+  background: transparent;
+}
+
+.cms-tp-scope .tp-icon-spinner {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid #d1d5db;
+  border-top-color: #9ca3af;
+  border-radius: 50%;
+  animation: tp-resources-spin 0.75s linear infinite;
+}
+
 .cms-tp-scope .tp-icon-btn-danger {
   color: #ef4444;
 }
