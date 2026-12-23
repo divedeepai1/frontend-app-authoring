@@ -6,8 +6,14 @@ import { useState } from "react"
 import SaveInformationForLater from "./save-information-for-later"
 import { tpToast } from "../common/tpToast"
 import { resetStudentProgress } from "../../modules/manage-classes/services/studentProgressApi"
+import TpDeleteConfirmationModal from "../common/TpDeleteConfirmationModal"
 
 import TpLoadingState from "../common/TpLoadingState"
+
+function studentDisplayName(student) {
+  const full = [student?.first_name, student?.last_name].filter(Boolean).join(" ").trim()
+  return full || student?.username || student?.email || "this student"
+}
 
 export default function StudentTable({
   students,
@@ -30,15 +36,27 @@ export default function StudentTable({
 }) {
   const navigate = useNavigate()
   const [resettingStudentId, setResettingStudentId] = useState(null)
+  const [resetTarget, setResetTarget] = useState(null)
 
-  const handleResetStudentProgress = async (studentId) => {
+  const openResetConfirm = (student) => {
+    if (!student?.id || resettingStudentId) return
+    setResetTarget(student)
+  }
+
+  const closeResetConfirm = () => {
+    if (resettingStudentId) return
+    setResetTarget(null)
+  }
+
+  const handleResetStudentProgress = async () => {
+    const studentId = resetTarget?.id
     if (!studentId) return
     setResettingStudentId(studentId)
     try {
       await resetStudentProgress(studentId)
       tpToast.success("Student progress reset", "Progress has been reset successfully.")
     } catch {
-      tpToast.error("Reset failed", "Unable to reset student progress right now.")
+      throw new Error("Unable to reset student progress right now.")
     } finally {
       setResettingStudentId(null)
     }
@@ -123,8 +141,11 @@ export default function StudentTable({
           className="tp-portal-data-table-action tp-portal-data-table-action--muted"
           title="Reset student progress"
           aria-label="Reset student progress"
-          disabled={resettingStudentId === student.id}
-          onClick={() => handleResetStudentProgress(student.id)}
+          disabled={Boolean(resettingStudentId) || Boolean(resetTarget)}
+          onClick={(e) => {
+            e.stopPropagation()
+            openResetConfirm(student)
+          }}
         >
           <RotateCcw size={18} strokeWidth={2} />
         </button>
@@ -294,6 +315,17 @@ export default function StudentTable({
           <SaveInformationForLater />
         </div>
       )}
+
+      <TpDeleteConfirmationModal
+        isOpen={Boolean(resetTarget)}
+        onClose={closeResetConfirm}
+        onConfirm={handleResetStudentProgress}
+        title="Reset student progress?"
+        message="This will clear grades, attempts, and lesson progress for this student. The request includes only the student, so progress in every course they are enrolled in may be cleared. This cannot be undone."
+        itemName={resetTarget ? studentDisplayName(resetTarget) : undefined}
+        confirmLabel="Reset progress"
+        cancelLabel="Cancel"
+      />
     </>
   )
 }

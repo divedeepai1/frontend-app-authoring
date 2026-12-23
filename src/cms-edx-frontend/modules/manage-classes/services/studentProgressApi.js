@@ -1,7 +1,9 @@
 import { base_url } from "../../../../compugrade-constants"
 
 /**
- * Reset a student's course progress (grades/attempts).
+ * Reset a student's progress (grades/attempts).
+ * Request body is student-only (`user_id`) — no course or class scope —
+ * so the backend may clear progress across every course for that student.
  * Used by the students table reset action and after a move when include_grades is false.
  * @param {number|string} userId
  */
